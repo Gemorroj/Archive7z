@@ -5,7 +5,7 @@ on:
   - pull_request
 
 env:
-  SEVENZIP_URL: 'https://github.com/ip7z/7zip/releases/download/26.05/7z2605'
+  SEVENZIP_URL: 'https://github.com/ip7z/7zip/releases/download/26.06/7z2606'
 
 jobs:
   tests:
