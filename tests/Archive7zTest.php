@@ -101,6 +101,85 @@ class Archive7zTest extends TestCase
         self::assertSame([], \glob($this->tmpDir.'/*') ?: []);
     }
 
+    public function testArchiveNameStartingWithDashIsNotTreatedAsSwitch(): void
+    {
+        $source = $this->tmpDir.'/source.txt';
+        \file_put_contents($source, 'source');
+
+        $archive = $this->tmpDir.'/-dash.7z';
+        $creator = new Archive7z($this->tmpDir.'/source.7z');
+        $creator->addEntry($source);
+        \rename($this->tmpDir.'/source.7z', $archive);
+
+        $cwd = \getcwd();
+        self::assertIsString($cwd);
+
+        try {
+            \chdir($this->tmpDir);
+            $obj = new Archive7z('-dash.7z');
+            $entries = $obj->getEntries();
+
+            self::assertCount(1, $entries);
+            self::assertSame('source.txt', $entries[0]->getUnixPath());
+        } finally {
+            \chdir($cwd);
+        }
+    }
+
+    public function testEntryNameStartingWithDashIsNotTreatedAsSwitch(): void
+    {
+        $sourceDir = $this->tmpDir.'/source';
+        \mkdir($sourceDir);
+        \file_put_contents($sourceDir.'/-spf', 'dash');
+        \file_put_contents($sourceDir.'/other.txt', 'other');
+
+        $archive = $this->tmpDir.'/dash-entry.7z';
+        $obj = new Archive7z($archive);
+        $obj->addEntry($sourceDir.'/-spf');
+        $obj->addEntry($sourceDir.'/other.txt');
+
+        $entry = $obj->getEntry('-spf');
+        self::assertInstanceOf(Entry::class, $entry);
+        self::assertSame('-spf', $entry->getUnixPath());
+        self::assertSame('dash', $obj->getContent('-spf'));
+
+        $out = $this->tmpDir.'/out';
+        \mkdir($out);
+        $obj->extractEntry('-spf', $out);
+
+        self::assertFileExists($out.'/-spf');
+        self::assertFileDoesNotExist($out.'/other.txt');
+
+        $obj->renameEntry('-spf', '-renamed');
+        self::assertNull($obj->getEntry('-spf'));
+        self::assertSame('-renamed', $obj->getEntry('-renamed')?->getUnixPath());
+        self::assertInstanceOf(Entry::class, $obj->getEntry('other.txt'));
+
+        $obj->delEntry('-renamed');
+        self::assertNull($obj->getEntry('-renamed'));
+        self::assertInstanceOf(Entry::class, $obj->getEntry('other.txt'));
+    }
+
+    public function testAddEntryPathStartingWithDash(): void
+    {
+        \file_put_contents($this->tmpDir.'/-dash-entry.txt', 'data');
+
+        $cwd = \getcwd();
+        self::assertIsString($cwd);
+
+        try {
+            \chdir($this->tmpDir);
+            $obj = new Archive7z($this->tmpDir.'/dash-add.7z');
+            $obj->addEntry('-dash-entry.txt', true);
+
+            $entry = $obj->getEntry('-dash-entry.txt');
+            self::assertInstanceOf(Entry::class, $entry);
+            self::assertSame('data', $obj->getContent('-dash-entry.txt'));
+        } finally {
+            \chdir($cwd);
+        }
+    }
+
     /**
      * @return list<list<string>>
      */

@@ -13,18 +13,18 @@ jobs:
       fail-fast: false
       matrix:
         os: ['ubuntu-latest']
-        php: ['8.2', '8.3', '8.4', '8.5']
+        php: ['8.2', '8.3', '8.4', '8.5', '8.6']
         deps: ['', '--prefer-lowest']
         sevenzip: ['official']
         include:
           - os: 'windows-latest'
-            php: '8.5'
+            php: '8.6'
             sevenzip: 'bundled'
           - os: 'macos-latest'
-            php: '8.5'
+            php: '8.6'
             sevenzip: 'official'
           - os: 'ubuntu-latest'
-            php: '8.5'
+            php: '8.6'
             sevenzip: 'distro'
 
     name: ${{ matrix.os }}; PHP ${{ matrix.php }}; ${{ matrix.deps && 'lowest' || 'latest' }}-deps; 7-Zip ${{ matrix.sevenzip }}

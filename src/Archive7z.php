@@ -215,7 +215,6 @@ final class Archive7z
 
         if ($storePath) {
             $args[] = '-spf';
-            $args[] = $path;
         } else {
             $realPath = \realpath($path);
             if (false === $realPath) {
@@ -226,10 +225,13 @@ final class Archive7z
                 $realPath .= '/*';
             }
 
-            $args[] = $realPath;
+            $path = $realPath;
         }
 
-        $process = $this->processFactory->create('a', \array_merge($args, $this->processFactory->decorateCompress($this->options)));
+        $process = $this->processFactory->create(
+            'a',
+            \array_merge($args, $this->processFactory->decorateCompress($this->options), ['--', $path]),
+        );
 
         $this->processFactory->run($process);
     }
@@ -264,7 +266,7 @@ final class Archive7z
      */
     private function runRename(array $names, array $decorate): void
     {
-        $process = $this->processFactory->create('rn', \array_merge($names, $decorate));
+        $process = $this->processFactory->create('rn', \array_merge($decorate, ['--'], $names));
 
         $this->processFactory->run($process);
     }

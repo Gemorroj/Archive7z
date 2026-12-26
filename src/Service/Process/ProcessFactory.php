@@ -75,6 +75,9 @@ final class ProcessFactory
 
         $codepage = $options->getFallbackEncoding()->getCodepage();
         if (null === $codepage) {
+            // An entry name can start with "-", which 7-Zip would parse as a switch.
+            // "--" stops switch parsing without affecting the archive name or switches.
+            $arguments[] = '--';
             $arguments[] = $encodedMask;
 
             return [$arguments, null];
@@ -99,10 +102,15 @@ final class ProcessFactory
      */
     public function create(string $command, array $arguments): Process
     {
+        // A relative archive name can start with "-", which 7-Zip would parse as a switch.
+        $filename = \str_starts_with($this->filename, '-')
+            ? '.'.\DIRECTORY_SEPARATOR.$this->filename
+            : $this->filename;
+
         $cmd = [
             \str_replace('\\', '/', $this->binary7z),
             $command,
-            $this->filename,
+            $filename,
         ];
         \array_push($cmd, ...$arguments);
 

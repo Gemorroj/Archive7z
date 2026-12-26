@@ -32,6 +32,14 @@ class ProcessFactoryTest extends TestCase
         self::assertStringContainsString('-slt', $commandLine);
     }
 
+    public function testCreateProtectsArchiveNameStartingWithDash(): void
+    {
+        $factory = new ProcessFactory('/usr/bin/7z', '-dash.zip', 30.0);
+        $commandLine = $factory->create('l', ['-slt'])->getCommandLine();
+
+        self::assertStringContainsString('.'.\DIRECTORY_SEPARATOR.'-dash.zip', $commandLine);
+    }
+
     public function testDecorateExtractNoPassword(): void
     {
         $args = $this->factory()->decorateExtract(new Options());
@@ -113,7 +121,15 @@ class ProcessFactoryTest extends TestCase
     {
         [$arguments, $file] = $this->factory()->withMask(['-slt'], new Options(), 'mask');
 
-        self::assertSame(['-slt', 'mask'], $arguments);
+        self::assertSame(['-slt', '--', 'mask'], $arguments);
+        self::assertNull($file);
+    }
+
+    public function testWithMaskProtectsLeadingDash(): void
+    {
+        [$arguments, $file] = $this->factory()->withMask(['-slt'], new Options(), '-spf');
+
+        self::assertSame(['-slt', '--', '-spf'], $arguments);
         self::assertNull($file);
     }
 
