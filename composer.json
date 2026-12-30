@@ -18,7 +18,7 @@
         "ext-mbstring": "*",
         "phpunit/phpunit": "^11.5||^12.5||^13",
         "friendsofphp/php-cs-fixer": "^3.95",
-        "phpstan/phpstan": "^2.3"
+        "phpstan/phpstan": "^2.4"
     },
     "suggest": {
         "ext-mbstring": "Recommended for more reliable filename encoding detection and conversion"
