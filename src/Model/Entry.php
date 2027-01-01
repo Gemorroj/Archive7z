@@ -66,6 +66,8 @@ Method = LZMA2:23 CRC64
  */
 class Entry
 {
+    private const UNIX_MODE_PATTERN = '[-bcdlps][rwxstST-]{9}';
+
     /**
      * Raw data.
      *
@@ -101,6 +103,12 @@ class Entry
     private ?string $characteristics = null;
 
     private ?string $folder = null;
+
+    private ?string $mode = null;
+
+    private ?string $symbolicLink = null;
+
+    private ?string $hardLink = null;
 
     /**
      * Live reference to the mutable archive instance.
@@ -143,6 +151,18 @@ class Entry
 
                 case 'Folder':
                     $this->folder = $value;
+                    break;
+
+                case 'Mode':
+                    $this->mode = $value;
+                    break;
+
+                case 'Symbolic Link':
+                    $this->symbolicLink = $value;
+                    break;
+
+                case 'Hard Link':
+                    $this->hardLink = $value;
                     break;
 
                 case 'Size':
@@ -206,12 +226,32 @@ class Entry
 
     public function isDirectory(): bool
     {
-        return '+' === $this->folder || \str_contains((string) $this->attributes, 'D');
+        return '+' === $this->folder
+            || \str_contains((string) $this->attributes, 'D')
+            || \str_starts_with($this->getUnixMode() ?? '', 'd');
     }
 
     public function isEncrypted(): bool
     {
         return '+' === $this->encrypted;
+    }
+
+    /**
+     * Detected by the "Symbolic Link" field or the "l" file type in the Unix mode.
+     *
+     * The link target is not exposed by every archive format. For example,
+     * 7-Zip stores the target of a ZIP symlink as the entry content, so
+     * getSymbolicLink() can return null even when this method returns true.
+     */
+    public function isSymbolicLink(): bool
+    {
+        return (null !== $this->symbolicLink && '' !== \trim($this->symbolicLink))
+            || \str_starts_with($this->getUnixMode() ?? '', 'l');
+    }
+
+    public function isHardLink(): bool
+    {
+        return null !== $this->hardLink && '' !== \trim($this->hardLink);
     }
 
     /**
@@ -315,5 +355,45 @@ class Entry
     public function getCharacteristics(): ?string
     {
         return $this->characteristics;
+    }
+
+    /**
+     * Raw "Mode" field as reported by 7-Zip, may be empty or null.
+     * Use getUnixMode() for a validated Unix mode.
+     */
+    public function getMode(): ?string
+    {
+        return $this->mode;
+    }
+
+    public function getSymbolicLink(): ?string
+    {
+        return $this->symbolicLink;
+    }
+
+    public function getHardLink(): ?string
+    {
+        return $this->hardLink;
+    }
+
+    /**
+     * 10-character Unix mode like "-rw-r--r--" or "lrwxrwxrwx".
+     * Taken from the "Mode" field or the Unix part of "Attributes".
+     */
+    public function getUnixMode(): ?string
+    {
+        $mode = null !== $this->mode ? \trim($this->mode) : '';
+
+        if (1 === \preg_match('/^'.self::UNIX_MODE_PATTERN.'$/', $mode)) {
+            return $mode;
+        }
+
+        $attributes = null !== $this->attributes ? \trim($this->attributes) : '';
+
+        if (1 === \preg_match('/(?:^|\s)('.self::UNIX_MODE_PATTERN.')(?:\s|$)/', $attributes, $matches)) {
+            return $matches[1];
+        }
+
+        return null;
     }
 }
